@@ -1,0 +1,104 @@
+# 푸시 알림: GitHub 저장소 푸시 메일이 없어져서(2026-10-15) 대신 "푸시 알림" 이슈에 댓글을 단다.
+# 모든 브랜치 push와 수동 실행(workflow_dispatch). 권한은 issues: write 하나, 시크릿·외부 서비스 없음.
+# Pages(브랜치에서 바로 배포, "pages build and deployment")와는 따로 돈다. 이 워크플로는 파일을 바꾸지 않는다.
+name: 푸시 알림
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: push-notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 푸시 알림 이슈에 댓글
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          SHA: ${{ github.sha }}
+          MENTION: '@cavews42'
+          TITLE: 푸시 알림
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/body.md"
+          # 커밋 메시지는 코드 블록 안에 (메시지 속 @이름·마크다운이 멘션·서식이 되지 않게). 백틱 세 개는 비슷한 글자로 바꾼다
+          fence() { sed 's/```/ˋˋˋ/g'; }
+
+          {
+            if [ "$EVENT" = "workflow_dispatch" ]; then
+              echo "$MENTION 수동 실행 (\`$REF\`, 실행한 사람 $ACTOR)"
+            else
+              echo "$MENTION \`$REF\`에 푸시 (푸시한 사람 $ACTOR)"
+            fi
+            echo
+          } > "$body"
+
+          if [ "$EVENT" = "push" ]; then
+            if [ "$(jq -r '.deleted' "$GITHUB_EVENT_PATH")" = "true" ]; then
+              echo "브랜치가 삭제됐어요." >> "$body"
+            fi
+            if [ "$(jq -r '.forced' "$GITHUB_EVENT_PATH")" = "true" ]; then
+              echo "강제 푸시예요 (이전 $(jq -r '.before[0:7]' "$GITHUB_EVENT_PATH"))." >> "$body"
+              echo >> "$body"
+            fi
+            n=$(jq '.commits | length' "$GITHUB_EVENT_PATH")
+            [ "$n" -ge 20 ] && echo "커밋이 많아 앞의 20개까지만 보여요. 전체: $(jq -r '.compare' "$GITHUB_EVENT_PATH")" >> "$body" && echo >> "$body"
+            [ "$n" -eq 0 ] && echo "새 커밋 없음 (지금 끝: [\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA))" >> "$body"
+            for i in $(seq 0 $((n - 1))); do
+              c=".commits[$i]"
+              id=$(jq -r "$c.id" "$GITHUB_EVENT_PATH")
+              {
+                echo "### [\`${id:0:7}\`]($SERVER/$REPO/commit/$id)"
+                echo "커밋한 사람: $(jq -r "$c.author.name + (if $c.author.username then \" (\" + $c.author.username + \")\" else \"\" end)" "$GITHUB_EVENT_PATH")"
+                echo
+                echo "바뀐 파일:"
+                jq -r "($c.added[]? | \"- 추가 \`\" + . + \"\`\"), ($c.modified[]? | \"- 수정 \`\" + . + \"\`\"), ($c.removed[]? | \"- 삭제 \`\" + . + \"\`\")" "$GITHUB_EVENT_PATH"
+                echo
+                echo '```'
+                jq -r "$c.message" "$GITHUB_EVENT_PATH" | fence
+                echo '```'
+                echo
+              } >> "$body"
+            done
+          else
+            # 수동 실행: 지금 브랜치 끝 커밋 하나 (공개 저장소라 읽기는 토큰 권한 없이도 됨)
+            api="$RUNNER_TEMP/commit.json"
+            if ! gh api "repos/$REPO/commits/$SHA" > "$api" 2>/dev/null; then
+              curl -fsS -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO/commits/$SHA" > "$api"
+            fi
+            {
+              echo "### [\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA)"
+              echo "커밋한 사람: $(jq -r '.commit.author.name + (if .author.login then " (" + .author.login + ")" else "" end)' "$api")"
+              echo
+              echo "바뀐 파일:"
+              jq -r '.files[]? | "- " + ({"added":"추가","modified":"수정","removed":"삭제","renamed":"이름 바꿈"}[.status] // .status) + " `" + .filename + "`"' "$api"
+              echo
+              echo '```'
+              jq -r '.commit.message' "$api" | fence
+              echo '```'
+            } >> "$body"
+          fi
+
+          # 제목이 정확히 "푸시 알림"인 이슈 (닫혀 있어도 그 이슈에), 없으면 만든다
+          num=$(gh issue list --repo "$REPO" --state all --limit 200 --json number,title \
+                  --jq "[.[] | select(.title == \"$TITLE\")] | sort_by(.number) | .[0].number // empty")
+          if [ -z "$num" ]; then
+            url=$(gh issue create --repo "$REPO" --title "$TITLE" \
+                    --body "이 저장소에 푸시가 있을 때마다 이 이슈에 댓글이 달려요 (.github/workflows/push-notify.yml).")
+            num="${url##*/}"
+          fi
+          gh issue comment "$num" --repo "$REPO" --body-file "$body"
+          echo "commented on #$num"
