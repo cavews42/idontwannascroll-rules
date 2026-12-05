@@ -1,0 +1,53 @@
+{
+  "schema": 2,
+  "version": 2026120501,
+  "minAppVersionCode": 14,
+  "targets": {
+    "com.instagram.android": {
+      "tab": {
+        "viewId": "com.instagram.android:id/clips_tab",
+        "containerViewIds": ["com.instagram.android:id/tab_bar", "com.instagram.android:id/ls_nav_bar"],
+        "contentDescriptions": ["릴스", "Reels"]
+      },
+      "pagerViewId": "com.instagram.android:id/clips_viewer_view_pager",
+      "colors": {
+        "viewer": { "background": "#0C1014", "balloon": "#25292E", "icon": "#F8F9F9" }
+      },
+      "barVariants": [
+        {
+          "name": "floating",
+          "match": {
+            "containerViewId": "com.instagram.android:id/tab_bar",
+            "siblingIdsAbsent": ["com.instagram.android:id/tab_bar_shadow"],
+            "minHeightDp": 60
+          },
+          "colors": {
+            "light": { "background": "#FFFFFF", "balloon": "#F0F2F5", "icon": "#000000" },
+            "dark": { "background": "#191C1F", "balloon": "#25292E", "icon": "#F8F9F9" }
+          },
+          "shape": { "cornerDp": 24, "insetDp": 4 }
+        },
+        {
+          "name": "classic",
+          "match": {
+            "containerViewId": "com.instagram.android:id/tab_bar",
+            "siblingIdsPresent": ["com.instagram.android:id/tab_bar_shadow"]
+          }
+        },
+        {
+          "name": "rail",
+          "match": { "containerViewId": "com.instagram.android:id/ls_nav_bar" }
+        }
+      ]
+    },
+    "com.google.android.youtube": {
+      "tab": {
+        "viewId": null,
+        "containerViewIds": ["com.google.android.youtube:id/pivot_bar"],
+        "contentDescriptions": ["Shorts"]
+      },
+      "pagerViewId": "com.google.android.youtube:id/reel_recycler",
+      "pageViewId": "com.google.android.youtube:id/reel_player_page_container"
+    }
+  }
+}
