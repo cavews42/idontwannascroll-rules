@@ -46,6 +46,29 @@ jobs:
             echo
           } > "$body"
 
+          # 커밋 하나: 공개 저장소의 커밋 API에서 커밋한 사람, 바뀐 파일, 메시지 (push 이벤트에는 파일 목록이 비어 올 때가 있어서)
+          # 토큰(issues 권한만)으로 먼저, 안 되면 토큰 없이 (공개 저장소라 읽기는 됨)
+          commit_block() {
+            local sha="$1" api="$RUNNER_TEMP/commit-$1.json"
+            if gh api "repos/$REPO/commits/$sha" > "$api" 2>/dev/null; then
+              echo "commit $sha: read with token" >&2
+            else
+              curl -fsS -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO/commits/$sha" > "$api"
+              echo "commit $sha: read without token" >&2
+            fi
+            echo "### [\`${sha:0:7}\`]($SERVER/$REPO/commit/$sha)"
+            echo "커밋한 사람: $(jq -r '.commit.author.name + (if .author.login then " (" + .author.login + ")" else "" end)' "$api")"
+            echo
+            echo "바뀐 파일:"
+            jq -r '.files[]? | "- " + ({"added":"추가","modified":"수정","removed":"삭제","renamed":"이름 바꿈"}[.status] // .status) + " `" + .filename + "`"' "$api"
+            [ "$(jq '.files | length' "$api")" -ge 300 ] && echo "- (파일이 많아 앞의 300개까지만)"
+            echo
+            echo '```'
+            jq -r '.commit.message' "$api" | fence
+            echo '```'
+            echo
+          }
+
           if [ "$EVENT" = "push" ]; then
             if [ "$(jq -r '.deleted' "$GITHUB_EVENT_PATH")" = "true" ]; then
               echo "브랜치가 삭제됐어요." >> "$body"
@@ -55,41 +78,20 @@ jobs:
               echo >> "$body"
             fi
             n=$(jq '.commits | length' "$GITHUB_EVENT_PATH")
-            [ "$n" -ge 20 ] && echo "커밋이 많아 앞의 20개까지만 보여요. 전체: $(jq -r '.compare' "$GITHUB_EVENT_PATH")" >> "$body" && echo >> "$body"
-            [ "$n" -eq 0 ] && echo "새 커밋 없음 (지금 끝: [\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA))" >> "$body"
-            for i in $(seq 0 $((n - 1))); do
-              c=".commits[$i]"
-              id=$(jq -r "$c.id" "$GITHUB_EVENT_PATH")
-              {
-                echo "### [\`${id:0:7}\`]($SERVER/$REPO/commit/$id)"
-                echo "커밋한 사람: $(jq -r "$c.author.name + (if $c.author.username then \" (\" + $c.author.username + \")\" else \"\" end)" "$GITHUB_EVENT_PATH")"
-                echo
-                echo "바뀐 파일:"
-                jq -r "($c.added[]? | \"- 추가 \`\" + . + \"\`\"), ($c.modified[]? | \"- 수정 \`\" + . + \"\`\"), ($c.removed[]? | \"- 삭제 \`\" + . + \"\`\")" "$GITHUB_EVENT_PATH"
-                echo
-                echo '```'
-                jq -r "$c.message" "$GITHUB_EVENT_PATH" | fence
-                echo '```'
-                echo
-              } >> "$body"
+            if [ "$n" -ge 20 ]; then
+              echo "커밋이 많아 앞의 20개까지만 보여요. 전체: $(jq -r '.compare' "$GITHUB_EVENT_PATH")" >> "$body"
+              echo >> "$body"
+            fi
+            if [ "$n" -eq 0 ] && [ "$(jq -r '.deleted' "$GITHUB_EVENT_PATH")" != "true" ]; then
+              echo "새 커밋 없음 (지금 끝 커밋)" >> "$body"
+              commit_block "$SHA" >> "$body"
+            fi
+            for id in $(jq -r '.commits[].id' "$GITHUB_EVENT_PATH"); do
+              commit_block "$id" >> "$body"
             done
           else
-            # 수동 실행: 지금 브랜치 끝 커밋 하나 (공개 저장소라 읽기는 토큰 권한 없이도 됨)
-            api="$RUNNER_TEMP/commit.json"
-            if ! gh api "repos/$REPO/commits/$SHA" > "$api" 2>/dev/null; then
-              curl -fsS -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO/commits/$SHA" > "$api"
-            fi
-            {
-              echo "### [\`${SHA:0:7}\`]($SERVER/$REPO/commit/$SHA)"
-              echo "커밋한 사람: $(jq -r '.commit.author.name + (if .author.login then " (" + .author.login + ")" else "" end)' "$api")"
-              echo
-              echo "바뀐 파일:"
-              jq -r '.files[]? | "- " + ({"added":"추가","modified":"수정","removed":"삭제","renamed":"이름 바꿈"}[.status] // .status) + " `" + .filename + "`"' "$api"
-              echo
-              echo '```'
-              jq -r '.commit.message' "$api" | fence
-              echo '```'
-            } >> "$body"
+            # 수동 실행: 지금 브랜치 끝 커밋 하나
+            commit_block "$SHA" >> "$body"
           fi
 
           # 제목이 정확히 "푸시 알림"인 이슈 (닫혀 있어도 그 이슈에), 없으면 만든다
