@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "version": 2026120906,
+  "version": 2026120907,
   "minAppVersionCode": 14,
   "targets": {
     "com.instagram.android": {
@@ -60,7 +60,7 @@
       "pageViewId": "com.google.android.youtube:id/reel_player_page_container",
       "homeFeed": {
         "homeTab": { "contentDescriptions": ["홈", "Home"], "position": 0, "buttonCount": 5 },
-        "targetTab": { "descriptionPrefixes": ["구독", "Subscriptions"], "position": 3, "buttonCount": 5 },
+        "targetTab": { "descriptionPrefixes": ["구독 훈련", "Subscriptions drill"], "position": 4, "buttonCount": 5 },
         "homeScreen": {
           "markerViewIds": ["com.google.android.youtube:id/filter_bar"],
           "feedListViewIds": ["com.google.android.youtube:id/results"]
