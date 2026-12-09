@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "version": 2026120902,
+  "version": 2026120903,
   "minAppVersionCode": 14,
   "targets": {
     "com.instagram.android": {
@@ -40,7 +40,7 @@
         }
       ],
       "homeFeed": {
-        "homeTab": { "viewId": "com.instagram.android:id/feed_tab_drill", "contentDescriptions": ["홈 훈련", "Home drill"] },
+        "homeTab": { "viewId": "com.instagram.android:id/feed_tab", "contentDescriptions": ["홈", "Home"] },
         "targetTab": { "viewId": "com.instagram.android:id/direct_tab", "contentDescriptions": ["메시지", "Messages"] },
         "homeScreen": {
           "markerViewIds": ["com.instagram.android:id/main_feed_action_bar"],
