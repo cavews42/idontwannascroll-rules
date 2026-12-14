@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "version": 2026121401,
+  "version": 2026121403,
   "minAppVersionCode": 14,
   "targets": {
     "com.instagram.android": {
@@ -36,7 +36,10 @@
         },
         {
           "name": "rail",
-          "match": { "containerViewId": "com.instagram.android:id/ls_nav_bar" }
+          "match": { "containerViewId": "com.instagram.android:id/ls_nav_bar" },
+          "colors": {
+            "dark": { "background": "#191C1F", "balloon": "#25292E", "icon": "#F8F9F9" }
+          }
         }
       ],
       "homeFeed": {
