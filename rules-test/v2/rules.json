@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "version": 2026121403,
+  "version": 2026122102,
   "minAppVersionCode": 14,
   "targets": {
     "com.instagram.android": {
@@ -32,6 +32,9 @@
           "match": {
             "containerViewId": "com.instagram.android:id/tab_bar",
             "siblingIdsPresent": ["com.instagram.android:id/tab_bar_shadow"]
+          },
+          "colors": {
+            "dark": { "background": "#191C1F", "balloon": "#25292E", "icon": "#F8F9F9" }
           }
         },
         {
