@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "version": 2026122802,
+  "version": 2026122803,
   "minAppVersionCode": 14,
   "targets": {
     "com.instagram.android": {
@@ -10,7 +10,7 @@
         "contentDescriptions": ["릴스", "Reels"]
       },
       "pagerViewId": "com.instagram.android:id/clips_viewer_view_pager",
-      "preview": { "enabled": false },
+      "preview": { "enabled": true, "containerViewId": "com.instagram.android:id/peek_container", "mediaViewId": "com.instagram.android:id/media_group", "menuViewId": "com.instagram.android:id/context_menu" },
       "colors": {
         "viewer": { "background": "#0C1014", "balloon": "#25292E", "icon": "#F8F9F9" }
       },
